@@ -1,11 +1,11 @@
 
-// ============================================
-// MOGHT 0.4 - ANIMATIONS & VISUAL EFFECTS
-// ============================================
-
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+
+// ==========================================
+// MOGHT 0.5 - CHESS PIECES EVOLUTION
+// ==========================================
 
 const container = document.getElementById('game-container');
 const status = document.getElementById('status');
@@ -17,6 +17,7 @@ let isAnimating = false;
 let selectedSquare = null;
 let legalMoves = [];
 let activeMotion = null;
+let lastMove = null;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101713);
@@ -45,7 +46,9 @@ controls.minDistance = 7;
 controls.maxDistance = 19;
 controls.maxPolarAngle = Math.PI / 2.05;
 
+// ==========================================
 // LIGHTING
+// ==========================================
 
 scene.add(new THREE.AmbientLight(0xffffff, 1.1));
 
@@ -54,7 +57,9 @@ light.position.set(-5, 12, 7);
 light.castShadow = true;
 scene.add(light);
 
+// ==========================================
 // MATERIALS
+// ==========================================
 
 const whiteMaterial = new THREE.MeshStandardMaterial({
   color: 0xe9dfc5,
@@ -74,7 +79,9 @@ const goldMaterial = new THREE.MeshStandardMaterial({
   roughness: 0.25
 });
 
+// ==========================================
 // BOARD
+// ==========================================
 
 const board = new THREE.Group();
 scene.add(board);
@@ -95,112 +102,270 @@ board.add(floor);
 for (let row = 0; row < 8; row++) {
   for (let col = 0; col < 8; col++) {
 
-    const name = String.fromCharCode(97 + col) + (8 - row);
-    const baseColor = (row + col) % 2 === 0 ? 0xb69b69 : 0x34433c;
+    const name =
+      String.fromCharCode(97 + col) + (8 - row);
+
+    const baseColor =
+      (row + col) % 2 === 0 ? 0xb69b69 : 0x34433c;
 
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(1, 0.12, 1),
-      new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.65 })
+      new THREE.MeshStandardMaterial({
+        color: baseColor,
+        roughness: 0.65
+      })
     );
 
     mesh.position.set(col - offset, 0, row - offset);
     mesh.userData.square = name;
     mesh.receiveShadow = true;
+
     board.add(mesh);
 
     squares.set(name, { mesh, baseColor });
   }
 }
 
-// PIECE MODELS
-
-function addCylinder(group, top, bottom, height, y, material) {
-  const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(top, bottom, height, 24),
-    material
-  );
-
-  mesh.position.y = y;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  group.add(mesh);
-}
-
-function addSphere(group, radius, y, material) {
-  const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(radius, 20, 16),
-    material
-  );
-
-  mesh.position.y = y;
-  mesh.castShadow = true;
-  group.add(mesh);
-}
+// ==========================================
+// MOGHT 0.5 - PIECE MODELS
+// ==========================================
 
 function createPiece(type, color, squareName) {
 
   const group = new THREE.Group();
-  const material = color === 'w' ? whiteMaterial : blackMaterial;
 
-  addCylinder(group, 0.27, 0.34, 0.12, 0.07, goldMaterial);
-  addCylinder(group, 0.22, 0.27, 0.15, 0.19, material);
-  addCylinder(group, 0.14, 0.19, 0.25, 0.39, material);
+  const material =
+    color === 'w' ? whiteMaterial : blackMaterial;
 
-  if (type === 'p') addSphere(group, 0.16, 0.63, material);
+  const gold = goldMaterial;
+
+  function cylinder(top, bottom, height, y, mat = material) {
+
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(top, bottom, height, 32),
+      mat
+    );
+
+    mesh.position.y = y;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+    group.add(mesh);
+    return mesh;
+  }
+
+  function sphere(radius, x, y, z, mat = material) {
+
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 24, 20),
+      mat
+    );
+
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+
+    group.add(mesh);
+    return mesh;
+  }
+
+  function box(w, h, d, x, y, z, mat = material) {
+
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      mat
+    );
+
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+
+    group.add(mesh);
+    return mesh;
+  }
+
+  // COMMON BASE
+
+  cylinder(0.34, 0.38, 0.12, 0.07, gold);
+  cylinder(0.29, 0.29, 0.07, 0.16);
+  cylinder(0.23, 0.28, 0.16, 0.27);
+  cylinder(0.15, 0.22, 0.24, 0.47);
+
+  // PAWN
+
+  if (type === 'p') {
+
+    cylinder(0.13, 0.16, 0.16, 0.66);
+    sphere(0.17, 0, 0.84, 0);
+    sphere(0.045, 0, 0.84, 0, gold);
+  }
+
+  // ROOK
 
   if (type === 'r') {
-    addCylinder(group, 0.22, 0.17, 0.25, 0.63, material);
-    addCylinder(group, 0.23, 0.23, 0.08, 0.80, goldMaterial);
+
+    cylinder(0.22, 0.19, 0.40, 0.78);
+    cylinder(0.27, 0.27, 0.09, 1.02, gold);
+    cylinder(0.25, 0.25, 0.08, 1.10);
+
+    for (let i = 0; i < 4; i++) {
+
+      const angle = i * Math.PI / 2;
+
+      box(
+        0.13, 0.19, 0.13,
+        Math.cos(angle) * 0.17,
+        1.20,
+        Math.sin(angle) * 0.17
+      );
+    }
   }
+
+  // KNIGHT
 
   if (type === 'n') {
-    const neck = new THREE.Mesh(
-      new THREE.ConeGeometry(0.19, 0.48, 4),
+
+    const shape = new THREE.Shape();
+
+    shape.moveTo(-0.23, 0);
+    shape.lineTo(-0.20, 0.28);
+    shape.lineTo(-0.10, 0.52);
+    shape.lineTo(-0.12, 0.72);
+    shape.lineTo(0.02, 0.91);
+    shape.lineTo(0.15, 0.83);
+    shape.lineTo(0.13, 0.69);
+    shape.lineTo(0.34, 0.61);
+    shape.lineTo(0.27, 0.49);
+    shape.lineTo(0.10, 0.45);
+    shape.lineTo(0.04, 0.20);
+    shape.lineTo(0.20, 0);
+    shape.closePath();
+
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.20,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      steps: 1,
+      bevelSize: 0.035,
+      bevelThickness: 0.035
+    });
+
+    const horse = new THREE.Mesh(geometry, material);
+
+    horse.position.set(-0.03, 0.48, -0.10);
+    horse.castShadow = true;
+    horse.receiveShadow = true;
+
+    group.add(horse);
+
+    sphere(0.035, 0.17, 1.17, 0.115, gold);
+
+    const ear = new THREE.Mesh(
+      new THREE.ConeGeometry(0.07, 0.19, 8),
       material
     );
-    neck.position.set(0, 0.70, 0);
-    neck.rotation.z = -0.2;
-    neck.castShadow = true;
-    group.add(neck);
-    addSphere(group, 0.13, 0.95, material);
+
+    ear.position.set(-0.07, 1.37, 0);
+    ear.castShadow = true;
+
+    group.add(ear);
   }
+
+  // BISHOP
 
   if (type === 'b') {
-    addSphere(group, 0.18, 0.69, material);
-    addSphere(group, 0.07, 0.91, goldMaterial);
+
+    cylinder(0.20, 0.16, 0.40, 0.77);
+    cylinder(0.16, 0.19, 0.08, 0.99, gold);
+
+    const mitre = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 24, 20),
+      material
+    );
+
+    mitre.scale.set(0.85, 1.3, 0.85);
+    mitre.position.y = 1.19;
+    mitre.castShadow = true;
+
+    group.add(mitre);
+
+    const tip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.08, 0.19, 16),
+      gold
+    );
+
+    tip.position.y = 1.42;
+    tip.castShadow = true;
+
+    group.add(tip);
+
+    box(0.045, 0.25, 0.045, 0.06, 1.19, 0.14, gold)
+      .rotation.z = -0.45;
   }
+
+  // QUEEN
 
   if (type === 'q') {
-    addCylinder(group, 0.25, 0.15, 0.35, 0.68, material);
-    addSphere(group, 0.17, 0.93, goldMaterial);
+
+    cylinder(0.24, 0.16, 0.42, 0.77);
+    cylinder(0.29, 0.23, 0.09, 1.02, gold);
+
+    const crown = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.22, 0.25, 12),
+      gold
+    );
+
+    crown.position.y = 1.18;
+    crown.castShadow = true;
+
+    group.add(crown);
+
+    for (let i = 0; i < 5; i++) {
+
+      const angle = (i / 5) * Math.PI * 2;
+
+      sphere(
+        0.065,
+        Math.cos(angle) * 0.19,
+        1.35,
+        Math.sin(angle) * 0.19,
+        gold
+      );
+    }
+
+    sphere(0.09, 0, 1.48, 0, gold);
   }
 
+  // KING
+
   if (type === 'k') {
-    addCylinder(group, 0.25, 0.15, 0.4, 0.68, material);
-    addSphere(group, 0.16, 0.94, goldMaterial);
 
-    const cross = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 0.38, 0.08),
-      goldMaterial
+    cylinder(0.25, 0.16, 0.43, 0.77);
+    cylinder(0.30, 0.24, 0.09, 1.02, gold);
+
+    sphere(0.17, 0, 1.19, 0, gold);
+
+    box(0.09, 0.42, 0.09, 0, 1.49, 0, gold);
+    box(0.29, 0.09, 0.09, 0, 1.53, 0, gold);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.18, 0.035, 12, 32),
+      gold
     );
 
-    cross.position.y = 1.22;
-    cross.castShadow = true;
-    group.add(cross);
+    ring.position.y = 1.22;
+    ring.rotation.x = Math.PI / 2;
 
-    const horizontal = new THREE.Mesh(
-      new THREE.BoxGeometry(0.25, 0.07, 0.07),
-      goldMaterial
-    );
-
-    horizontal.position.y = 1.25;
-    group.add(horizontal);
+    group.add(ring);
   }
 
   const col = squareName.charCodeAt(0) - 97;
   const row = 8 - Number(squareName[1]);
 
-  group.position.set(col - offset, 0.07, row - offset);
+  group.position.set(
+    col - offset,
+    0.07,
+    row - offset
+  );
+
   group.userData.square = squareName;
 
   board.add(group);
@@ -209,10 +374,15 @@ function createPiece(type, color, squareName) {
   return group;
 }
 
+// ==========================================
 // BOARD SYNC
+// ==========================================
 
 function syncBoard() {
-  for (const piece of pieces.values()) board.remove(piece);
+
+  for (const piece of pieces.values()) {
+    board.remove(piece);
+  }
 
   pieces.clear();
 
@@ -220,36 +390,50 @@ function syncBoard() {
 
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 8; col++) {
+
       const piece = position[row][col];
+
       if (!piece) continue;
 
-      const name = String.fromCharCode(97 + col) + (8 - row);
+      const name =
+        String.fromCharCode(97 + col) + (8 - row);
+
       createPiece(piece.type, piece.color, name);
     }
   }
 }
 
+// ==========================================
 // HIGHLIGHTS
+// ==========================================
 
 function clearHighlights() {
+
   for (const [name, data] of squares) {
     data.mesh.material.color.setHex(data.baseColor);
   }
 }
 
 function highlightSquare(name, color) {
+
   const data = squares.get(name);
-  if (data) data.mesh.material.color.setHex(color);
+
+  if (data) {
+    data.mesh.material.color.setHex(color);
+  }
 }
 
 function getKingSquare(color) {
+
   const position = chess.board();
 
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 8; col++) {
+
       const p = position[row][col];
 
       if (p && p.type === 'k' && p.color === color) {
+
         return String.fromCharCode(97 + col) + (8 - row);
       }
     }
@@ -259,6 +443,7 @@ function getKingSquare(color) {
 }
 
 function selectPiece(name) {
+
   if (gameFinished || isAnimating) return;
 
   const piece = chess.get(name);
@@ -284,7 +469,9 @@ function selectPiece(name) {
     ' | Legal moves: ' + legalMoves.length;
 }
 
-// 0.4 PARTICLE EFFECTS
+// ==========================================
+// PARTICLE EFFECTS
+// ==========================================
 
 const effects = [];
 
@@ -322,19 +509,29 @@ function updateEffects(delta) {
     const effect = effects[i];
 
     effect.life -= delta;
-    effect.mesh.position.addScaledVector(effect.velocity, delta);
-    effect.mesh.material.opacity = Math.max(0, effect.life / 0.65);
+
+    effect.mesh.position.addScaledVector(
+      effect.velocity,
+      delta
+    );
+
+    effect.mesh.material.opacity =
+      Math.max(0, effect.life / 0.65);
 
     if (effect.life <= 0) {
+
       scene.remove(effect.mesh);
       effect.mesh.geometry.dispose();
       effect.mesh.material.dispose();
+
       effects.splice(i, 1);
     }
   }
 }
 
-// 0.4 ANIMATED MOVE
+// ==========================================
+// ANIMATED MOVEMENT
+// ==========================================
 
 function animateMove(from, to, capturedSquare) {
 
@@ -350,13 +547,21 @@ function animateMove(from, to, capturedSquare) {
   const row = 8 - Number(to[1]);
 
   const start = movingPiece.position.clone();
-  const target = new THREE.Vector3(col - offset, 0.07, row - offset);
+
+  const target = new THREE.Vector3(
+    col - offset,
+    0.07,
+    row - offset
+  );
 
   if (capturedSquare) {
+
     const victim = pieces.get(capturedSquare);
 
     if (victim) {
+
       createCaptureEffect(victim.position.clone());
+
       board.remove(victim);
       pieces.delete(capturedSquare);
     }
@@ -364,6 +569,7 @@ function animateMove(from, to, capturedSquare) {
 
   pieces.delete(from);
   pieces.set(to, movingPiece);
+
   movingPiece.userData.square = to;
 
   activeMotion = {
@@ -383,9 +589,11 @@ function updateMotion(delta) {
 
   motion.elapsed += delta;
 
-  const t = Math.min(motion.elapsed / motion.duration, 1);
+  const t = Math.min(
+    motion.elapsed / motion.duration,
+    1
+  );
 
-  // Smooth ease-in-out
   const eased = t * t * (3 - 2 * t);
 
   motion.piece.position.lerpVectors(
@@ -394,18 +602,22 @@ function updateMotion(delta) {
     eased
   );
 
-  // Small lift during movement
   motion.piece.position.y += Math.sin(t * Math.PI) * 0.22;
 
   if (t >= 1) {
+
     motion.piece.position.copy(motion.target);
+
     activeMotion = null;
+
     syncBoard();
     finishMove();
   }
 }
 
+// ==========================================
 // END GAME MODAL
+// ==========================================
 
 const modalStyle = document.createElement('style');
 
@@ -460,14 +672,21 @@ modalStyle.textContent = `
   font-weight:bold;
 }
 @keyframes moghtAppear {
-  from { opacity:0; transform:translateY(20px) scale(.95); }
-  to { opacity:1; transform:translateY(0) scale(1); }
+  from {
+    opacity:0;
+    transform:translateY(20px) scale(.95);
+  }
+  to {
+    opacity:1;
+    transform:translateY(0) scale(1);
+  }
 }
 `;
 
 document.head.appendChild(modalStyle);
 
 const endModal = document.createElement('div');
+
 endModal.id = 'moght-end-modal';
 
 endModal.innerHTML = `
@@ -482,9 +701,11 @@ endModal.innerHTML = `
 document.body.appendChild(endModal);
 
 function showEndModal(title, message, icon = '♛') {
+
   document.getElementById('moght-end-title').textContent = title;
   document.getElementById('moght-end-message').textContent = message;
   document.getElementById('moght-end-icon').textContent = icon;
+
   endModal.style.display = 'flex';
 }
 
@@ -492,9 +713,13 @@ function hideEndModal() {
   endModal.style.display = 'none';
 }
 
+// ==========================================
 // GAME STATUS
+// ==========================================
 
 function updateStatus(move = null) {
+
+  clearHighlights();
 
   if (chess.isCheckmate()) {
 
@@ -504,7 +729,12 @@ function updateStatus(move = null) {
 
     status.textContent = 'CHECKMATE! ' + winner + ' WINS!';
 
-    showEndModal('CHECKMATE', winner + ' WINS THE GAME!', '♛');
+    showEndModal(
+      'CHECKMATE',
+      winner + ' WINS THE GAME!',
+      '♛'
+    );
+
     return;
   }
 
@@ -513,7 +743,12 @@ function updateStatus(move = null) {
     gameFinished = true;
     status.textContent = 'DRAW GAME!';
 
-    showEndModal('GAME OVER', 'THE GAME ENDED IN A DRAW.', '♔');
+    showEndModal(
+      'GAME OVER',
+      'THE GAME ENDED IN A DRAW.',
+      '♔'
+    );
+
     return;
   }
 
@@ -521,15 +756,15 @@ function updateStatus(move = null) {
 
   let message = player + "'S TURN";
 
-  clearHighlights();
-
   if (chess.isCheck()) {
 
     message += ' - CHECK!';
 
     const kingSquare = getKingSquare(chess.turn());
 
-    if (kingSquare) highlightSquare(kingSquare, 0xd34d4d);
+    if (kingSquare) {
+      highlightSquare(kingSquare, 0xd34d4d);
+    }
   }
 
   if (move && move.san) {
@@ -539,26 +774,30 @@ function updateStatus(move = null) {
   status.textContent = message;
 }
 
-let lastMove = null;
-
 function finishMove() {
+
   isAnimating = false;
   updateStatus(lastMove);
 }
 
-// MOVE
+// ==========================================
+// MAKE MOVE
+// ==========================================
 
 function makeMove(from, to) {
 
   if (gameFinished || isAnimating) return false;
 
-  const possibleMove = legalMoves.find(move => move.to === to);
+  const possibleMove = legalMoves.find(
+    move => move.to === to
+  );
 
   if (!possibleMove) return false;
 
   let promotion = 'q';
 
   if (possibleMove.promotion) {
+
     const answer = window.prompt(
       'Promote pawn: q (Queen), r (Rook), b (Bishop), n (Knight)',
       'q'
@@ -566,18 +805,26 @@ function makeMove(from, to) {
 
     const choice = (answer || 'q').toLowerCase();
 
-    promotion = ['q', 'r', 'b', 'n'].includes(choice) ? choice : 'q';
+    promotion = ['q', 'r', 'b', 'n'].includes(choice)
+      ? choice
+      : 'q';
   }
 
   try {
 
-    const move = chess.move({ from, to, promotion });
+    const move = chess.move({
+      from,
+      to,
+      promotion
+    });
 
     lastMove = move;
+
     selectedSquare = null;
     legalMoves = [];
 
     isAnimating = true;
+
     clearHighlights();
 
     let capturedSquare = null;
@@ -593,12 +840,16 @@ function makeMove(from, to) {
     return true;
 
   } catch (error) {
+
     console.error('Move error:', error);
+
     return false;
   }
 }
 
+// ==========================================
 // POINTER INTERACTION
+// ==========================================
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -609,12 +860,18 @@ renderer.domElement.addEventListener('pointerdown', event => {
 
   const rect = renderer.domElement.getBoundingClientRect();
 
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  pointer.x =
+    ((event.clientX - rect.left) / rect.width) * 2 - 1;
+
+  pointer.y =
+    -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
   raycaster.setFromCamera(pointer, camera);
 
-  const pieceHits = raycaster.intersectObjects([...pieces.values()], true);
+  const pieceHits = raycaster.intersectObjects(
+    [...pieces.values()],
+    true
+  );
 
   if (pieceHits.length > 0) {
 
@@ -628,11 +885,18 @@ renderer.domElement.addEventListener('pointerdown', event => {
 
       const clickedSquare = object.userData.square;
 
-      if (selectedSquare && makeMove(selectedSquare, clickedSquare)) return;
+      if (
+        selectedSquare &&
+        makeMove(selectedSquare, clickedSquare)
+      ) return;
 
       const clickedPiece = chess.get(clickedSquare);
 
-      if (clickedPiece && clickedPiece.color === chess.turn()) {
+      if (
+        clickedPiece &&
+        clickedPiece.color === chess.turn()
+      ) {
+
         selectPiece(clickedSquare);
         return;
       }
@@ -644,39 +908,53 @@ renderer.domElement.addEventListener('pointerdown', event => {
   );
 
   if (squareHits.length > 0 && selectedSquare) {
-    makeMove(selectedSquare, squareHits[0].object.userData.square);
+
+    makeMove(
+      selectedSquare,
+      squareHits[0].object.userData.square
+    );
   }
 });
 
+// ==========================================
 // NEW GAME
+// ==========================================
 
-document.getElementById('moght-new-game').addEventListener('click', () => {
+document.getElementById('moght-new-game')
+  .addEventListener('click', () => {
 
-  if (isAnimating) return;
+    if (isAnimating) return;
 
-  chess.reset();
+    chess.reset();
 
-  gameFinished = false;
-  selectedSquare = null;
-  legalMoves = [];
-  lastMove = null;
+    gameFinished = false;
+    selectedSquare = null;
+    legalMoves = [];
+    lastMove = null;
 
-  clearHighlights();
-  syncBoard();
-  hideEndModal();
-  updateStatus();
-});
+    clearHighlights();
+    syncBoard();
 
+    hideEndModal();
+    updateStatus();
+  });
+
+// ==========================================
 // CAMERA RESET
+// ==========================================
 
-document.getElementById('reset-camera').addEventListener('click', () => {
+document.getElementById('reset-camera')
+  .addEventListener('click', () => {
 
-  camera.position.set(8, 10, 11);
-  controls.target.set(0, 0, 0);
-  controls.update();
-});
+    camera.position.set(8, 10, 11);
 
+    controls.target.set(0, 0, 0);
+    controls.update();
+  });
+
+// ==========================================
 // RESPONSIVE
+// ==========================================
 
 window.addEventListener('resize', () => {
 
@@ -689,14 +967,22 @@ window.addEventListener('resize', () => {
   renderer.setSize(width, height);
 });
 
-// START
+// ==========================================
+// START GAME
+// ==========================================
 
 syncBoard();
 updateStatus();
 
 const loading = document.getElementById('loading');
 
-if (loading) loading.style.display = 'none';
+if (loading) {
+  loading.style.display = 'none';
+}
+
+// ==========================================
+// ANIMATION LOOP
+// ==========================================
 
 const clock = new THREE.Clock();
 
@@ -707,6 +993,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
 
   controls.update();
+
   updateMotion(delta);
   updateEffects(delta);
 
@@ -715,5 +1002,5 @@ function animate() {
 
 animate();
 
-console.log('MOGHT 0.4 - Animations Ready');
+console.log('MOGHT 0.5 - Chess Pieces Evolution Ready');
   
