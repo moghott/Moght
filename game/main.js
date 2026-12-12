@@ -369,6 +369,133 @@ function updateStatus(move = null) {
   status.textContent = message;
 }
 
+
+// ======================================
+// MOGHT 0.3 - CHECKMATE MODAL
+// ======================================
+
+let gameFinished = false;
+
+const modalStyle = document.createElement('style');
+
+modalStyle.textContent = `
+  #moght-end-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 10, 8, 0.85);
+    backdrop-filter: blur(9px);
+    font-family: Arial, sans-serif;
+  }
+
+  #moght-end-modal .modal-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 35px 25px;
+    text-align: center;
+    color: #eee4ca;
+    background: linear-gradient(145deg, #202c26, #101713);
+    border: 1px solid #c49b50;
+    border-radius: 20px;
+    box-shadow: 0 20px 70px #0009;
+    animation: moghtAppear .35s ease-out;
+  }
+
+  #moght-end-modal .modal-icon {
+    font-size: 58px;
+    margin-bottom: 15px;
+  }
+
+  #moght-end-modal h2 {
+    color: #d5ad62;
+    font-size: 30px;
+    letter-spacing: 3px;
+    margin: 0 0 15px;
+  }
+
+  #moght-end-modal p {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #d4d7d0;
+    margin-bottom: 25px;
+  }
+
+  #moght-end-modal button {
+    width: 100%;
+    padding: 14px;
+    color: #172019;
+    background: linear-gradient(135deg, #e1bd72, #b68b40);
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  #moght-end-modal button:hover {
+    filter: brightness(1.12);
+  }
+
+  @keyframes moghtAppear {
+    from {
+      opacity: 0;
+      transform: translateY(20px) scale(.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+`;
+
+document.head.appendChild(modalStyle);
+
+const endModal = document.createElement('div');
+
+endModal.id = 'moght-end-modal';
+
+endModal.innerHTML = `
+  <div class="modal-card">
+    <div class="modal-icon" id="moght-end-icon">♛</div>
+    <h2 id="moght-end-title">CHECKMATE</h2>
+    <p id="moght-end-message">WHITE WINS!</p>
+    <button id="moght-new-game">NEW GAME</button>
+  </div>
+`;
+
+document.body.appendChild(endModal);
+
+function showEndModal(title, message, icon = '♛') {
+
+  document.getElementById('moght-end-title').textContent = title;
+  document.getElementById('moght-end-message').textContent = message;
+  document.getElementById('moght-end-icon').textContent = icon;
+
+  endModal.style.display = 'flex';
+}
+
+function hideEndModal() {
+  endModal.style.display = 'none';
+}
+
+document.getElementById('moght-new-game').addEventListener('click', () => {
+
+  chess.reset();
+
+  gameFinished = false;
+  selectedSquare = null;
+  legalMoves = [];
+
+  clearHighlights();
+  syncBoard();
+  hideEndModal();
+  updateStatus();
+});
+
 // ======================================
 // MOVE PIECES
 // ======================================
