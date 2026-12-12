@@ -4,13 +4,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 
 // ======================================
-// MOGHT 0.2 - CHESS ENGINE
+// MOGHT 0.3 - CHESS ENGINE
 // ======================================
 
 const container = document.getElementById('game-container');
 const status = document.getElementById('status');
 
 const chess = new Chess();
+let gameFinished = false;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101713);
@@ -306,6 +307,8 @@ function highlightSquare(name, color) {
 
 function selectPiece(squareName) {
 
+  if (gameFinished) return;
+
   const piece = chess.get(squareName);
 
   if (!piece || piece.color !== chess.turn()) {
@@ -333,48 +336,8 @@ function selectPiece(squareName) {
 }
 
 // ======================================
-// GAME STATUS
+// MOGHT 0.3 - END GAME MODAL
 // ======================================
-
-function updateStatus(move = null) {
-
-  if (chess.isCheckmate()) {
-
-    status.textContent =
-      'CHECKMATE! ' +
-      (chess.turn() === 'w' ? 'BLACK' : 'WHITE') +
-      ' WINS!';
-
-    return;
-  }
-
-  if (chess.isDraw()) {
-    status.textContent = 'DRAW GAME!';
-    return;
-  }
-
-  const player =
-    chess.turn() === 'w' ? 'WHITE' : 'BLACK';
-
-  let message = player + "'S TURN";
-
-  if (chess.isCheck()) {
-    message += ' - CHECK!';
-  }
-
-  if (move && move.san) {
-    message += ' | Last move: ' + move.san;
-  }
-
-  status.textContent = message;
-}
-
-
-// ======================================
-// MOGHT 0.3 - CHECKMATE MODAL
-// ======================================
-
-let gameFinished = false;
 
 const modalStyle = document.createElement('style');
 
@@ -387,18 +350,19 @@ modalStyle.textContent = `
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(5, 10, 8, 0.85);
-    backdrop-filter: blur(9px);
+    background: rgba(5, 10, 8, 0.88);
+    backdrop-filter: blur(10px);
     font-family: Arial, sans-serif;
   }
 
   #moght-end-modal .modal-card {
     width: 100%;
     max-width: 380px;
+    box-sizing: border-box;
     padding: 35px 25px;
     text-align: center;
     color: #eee4ca;
-    background: linear-gradient(145deg, #202c26, #101713);
+    background: linear-gradient(145deg, #26352d, #101713);
     border: 1px solid #c49b50;
     border-radius: 20px;
     box-shadow: 0 20px 70px #0009;
@@ -406,7 +370,7 @@ modalStyle.textContent = `
   }
 
   #moght-end-modal .modal-icon {
-    font-size: 58px;
+    font-size: 60px;
     margin-bottom: 15px;
   }
 
@@ -482,25 +446,68 @@ function hideEndModal() {
   endModal.style.display = 'none';
 }
 
-document.getElementById('moght-new-game').addEventListener('click', () => {
+// ======================================
+// GAME STATUS
+// ======================================
 
-  chess.reset();
+function updateStatus(move = null) {
 
-  gameFinished = false;
-  selectedSquare = null;
-  legalMoves = [];
+  if (chess.isCheckmate()) {
 
-  clearHighlights();
-  syncBoard();
-  hideEndModal();
-  updateStatus();
-});
+    gameFinished = true;
+
+    const winner =
+      chess.turn() === 'w' ? 'BLACK' : 'WHITE';
+
+    status.textContent = 'CHECKMATE! ' + winner + ' WINS!';
+
+    showEndModal(
+      'CHECKMATE',
+      winner + ' WINS THE GAME!',
+      '♛'
+    );
+
+    return;
+  }
+
+  if (chess.isDraw()) {
+
+    gameFinished = true;
+
+    status.textContent = 'DRAW GAME!';
+
+    showEndModal(
+      'GAME OVER',
+      'THE GAME ENDED IN A DRAW.',
+      '♔'
+    );
+
+    return;
+  }
+
+  const player =
+    chess.turn() === 'w' ? 'WHITE' : 'BLACK';
+
+  let message = player + "'S TURN";
+
+  if (chess.isCheck()) {
+    message += ' - CHECK!';
+  }
+
+  if (move && move.san) {
+    message += ' | Last move: ' + move.san;
+  }
+
+  status.textContent = message;
+}
 
 // ======================================
 // MOVE PIECES
 // ======================================
 
 function makeMove(from, to) {
+
+  if (gameFinished) return false;
 
   const possibleMove = legalMoves.find(
     move => move.to === to
@@ -557,6 +564,8 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
 renderer.domElement.addEventListener('pointerdown', event => {
+
+  if (gameFinished) return;
 
   const rect = renderer.domElement.getBoundingClientRect();
 
@@ -618,6 +627,24 @@ renderer.domElement.addEventListener('pointerdown', event => {
 });
 
 // ======================================
+// NEW GAME
+// ======================================
+
+document.getElementById('moght-new-game').addEventListener('click', () => {
+
+  chess.reset();
+
+  gameFinished = false;
+  selectedSquare = null;
+  legalMoves = [];
+
+  clearHighlights();
+  syncBoard();
+  hideEndModal();
+  updateStatus();
+});
+
+// ======================================
 // CAMERA RESET
 // ======================================
 
@@ -666,5 +693,4 @@ function animate() {
 
 animate();
 
-console.log('MOGHT 0.2 - Chess Engine Ready');
-  
+console.log('MOGHT 0.3 - Chess Engine Ready');
