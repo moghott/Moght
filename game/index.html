@@ -4,8 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Moght | Wizard Chess</title>
+  <meta name="theme-color" content="#101713">
+  <title>MOGHT | Wizard Chess</title>
   <link rel="stylesheet" href="style.css">
+
   <script type="importmap">
   {
     "imports": {
@@ -16,25 +18,179 @@
   </script>
 </head>
 <body>
-  <header>
-    <div class="brand">MOGHT<span> ♟</span></div>
-    <div class="subtitle">THE MAGIC CHESS EXPERIENCE</div>
-  </header>
 
-  <main>
-    <div id="game-container">
-      <div id="loading">Preparing the magical world...</div>
+  <div id="app">
+
+    <!-- MAIN MENU -->
+    <section id="main-menu" class="screen">
+      <div class="menu-glow"></div>
+
+      <header class="menu-header">
+        <div class="brand">MOGHT<span> ♟</span></div>
+        <div class="subtitle">THE MAGIC CHESS EXPERIENCE</div>
+      </header>
+
+      <div class="menu-content">
+        <div class="menu-emblem">♛</div>
+        <h1>ENTER THE KINGDOM</h1>
+        <p class="menu-description">
+          A new chess experience awaits.
+        </p>
+
+        <div class="menu-buttons">
+          <button id="play-ai" class="primary-btn">
+            PLAY VS AI
+            <small>Challenge the machine</small>
+          </button>
+
+          <button id="play-local" class="secondary-btn">
+            LOCAL 2 PLAYERS
+            <small>Play with a friend</small>
+          </button>
+
+          <button id="open-profile" class="menu-btn">
+            PLAYER PROFILE
+          </button>
+
+          <button id="open-settings" class="menu-btn">
+            SETTINGS
+          </button>
+        </div>
+      </div>
+
+      <footer class="menu-footer">
+        MOGHT © 2026 · VERSION 1.0
+      </footer>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="screen hidden">
+
+      <header class="game-header">
+        <button id="back-menu" class="small-btn">← MENU</button>
+        <div class="game-brand">MOGHT ♟</div>
+        <div id="mode-label">LOCAL GAME</div>
+      </header>
+
+      <div class="player-bar">
+        <div class="player-info">
+          <span class="player-symbol">♚</span>
+          <div>
+            <strong id="black-name">BLACK</strong>
+            <small id="black-caption">Opponent</small>
+          </div>
+        </div>
+        <div id="black-turn" class="turn-indicator"></div>
+      </div>
+
+      <div id="game-container">
+        <div id="loading">Preparing the magical world...</div>
+      </div>
+
+      <div class="player-bar">
+        <div class="player-info">
+          <span class="player-symbol">♔</span>
+          <div>
+            <strong id="white-name">WHITE</strong>
+            <small id="white-caption">You</small>
+          </div>
+        </div>
+        <div id="white-turn" class="turn-indicator active"></div>
+      </div>
+
+      <div class="game-status-panel">
+        <div id="status">WHITE'S TURN</div>
+        <div class="game-actions">
+          <button id="undo-move" class="small-btn">UNDO</button>
+          <button id="reset-camera" class="small-btn">CAMERA</button>
+          <button id="restart-game" class="small-btn">RESTART</button>
+        </div>
+      </div>
+
+      <div class="help">
+        Drag to rotate · Pinch to zoom · Tap a piece, then a square
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="profile-screen" class="screen hidden">
+      <header class="subpage-header">
+        <button class="small-btn back-button">← BACK</button>
+        <h2>PLAYER PROFILE</h2>
+      </header>
+
+      <div class="profile-card">
+        <div class="profile-avatar">♔</div>
+        <h2>MOGHT PLAYER</h2>
+        <p>Chess Adventurer</p>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <strong id="stat-games">0</strong>
+            <span>GAMES</span>
+          </div>
+          <div class="stat">
+            <strong id="stat-wins">0</strong>
+            <span>WINS</span>
+          </div>
+          <div class="stat">
+            <strong id="stat-draws">0</strong>
+            <span>DRAWS</span>
+          </div>
+          <div class="stat">
+            <strong id="stat-losses">0</strong>
+            <span>LOSSES</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings-screen" class="screen hidden">
+      <header class="subpage-header">
+        <button class="small-btn back-button">← BACK</button>
+        <h2>SETTINGS</h2>
+      </header>
+
+      <div class="settings-card">
+        <h3>GAME SETTINGS</h3>
+
+        <label for="ai-level">AI DIFFICULTY</label>
+        <select id="ai-level">
+          <option value="1">EASY</option>
+          <option value="2" selected>NORMAL</option>
+          <option value="3">HARD</option>
+        </select>
+
+        <label for="board-theme">BOARD THEME</label>
+        <select id="board-theme">
+          <option value="classic">CLASSIC GREEN</option>
+          <option value="blue">ROYAL BLUE</option>
+          <option value="brown">WOODEN</option>
+        </select>
+
+        <button id="save-settings" class="primary-btn">
+          SAVE SETTINGS
+        </button>
+      </div>
+    </section>
+
+    <!-- END GAME -->
+    <div id="end-modal" class="modal hidden">
+      <div class="modal-card">
+        <div id="end-icon" class="modal-icon">♛</div>
+        <h2 id="end-title">CHECKMATE</h2>
+        <p id="end-message">WHITE WINS!</p>
+        <button id="end-rematch" class="primary-btn">
+          PLAY AGAIN
+        </button>
+        <button id="end-menu" class="secondary-btn">
+          MAIN MENU
+        </button>
+      </div>
     </div>
 
-    <div class="controls">
-      <div id="status">White's turn</div>
-      <button id="reset-camera">Reset Camera</button>
-    </div>
-
-    <div class="help">
-      Drag to rotate · Pinch to zoom · Tap a piece, then a square to move
-    </div>
-  </main>
+  </div>
 
   <script type="module" src="main.js"></script>
 </body>
